@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kırık Tespiti ve Ön Tanı Sistemi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        body, html {
+            height: 100%; margin: 0; font-family: 'Inter', sans-serif;
+            overflow: hidden; background-color: #f8fafc;
+        }
+
+        /* NAVBAR */
+        .top-navbar {
+            background-color: #1a2b49; color: white; padding: 0 30px; height: 70px;
+            display: flex; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);
+            position: fixed; top: 0; width: 100%; z-index: 1000; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .navbar-logo { height: 50px; width: auto; margin-right: 15px; }
+        .brand-text { font-weight: 600; font-size: 1.25rem; }
+
+        /* ANA YAPI */
+        .main-container { margin-top: 70px; height: calc(100vh - 70px); }
+        
+        /* SOL PANEL */
+        .left-panel {
+            background-color: #ffffff; height: 100%; padding: 40px;
+            border-right: 1px solid #e2e8f0; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        .preview-card {
+            width: 100%; max-width: 420px; background: white; border: 1px solid #e2e8f0;
+            border-radius: 12px; padding: 10px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px; display: none;
+        }
+        .preview-img-box {
+            background-color: #000; border-radius: 8px; overflow: hidden; height: 250px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        #preview-image { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .upload-zone {
+            width: 100%; max-width: 420px; background-color: #f8fafc; border: 2px dashed #cbd5e1;
+            border-radius: 16px; padding: 40px 20px; text-align: center; transition: all 0.3s ease; cursor: pointer;
+        }
+        .upload-zone:hover { border-color: #3b82f6; background-color: #eff6ff; }
+        .upload-icon-box {
+            background-color: #3b82f6; width: 60px; height: 60px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto; color: white; font-size: 24px;
+        }
+        .btn-select-file {
+            background-color: white; border: 1px solid #e2e8f0; padding: 8px 20px;
+            border-radius: 6px; font-weight: 500; color: #475569; margin-top: 15px; display: inline-block;
+        }
+        .btn-start-analysis {
+            width: 100%; max-width: 420px; background-color: #1a2b49; color: white; border: none;
+            padding: 16px; border-radius: 8px; font-weight: 600; font-size: 1rem; margin-top: 20px;
+            text-transform: uppercase; box-shadow: 0 4px 6px -1px rgba(30, 58, 138, 0.4); transition: transform 0.2s;
+        }
+        .btn-start-analysis:hover { background-color: #1e3a8a; transform: translateY(-2px); }
+
+        /* SAĞ PANEL */
+        .right-panel {
+            background-color: #0f172a; height: 100%; padding: 30px 40px;
+            overflow-y: auto; color: white; display: flex; flex-direction: column;
+        }
+        .panel-title { font-size: 1.1rem; color: #e2e8f0; margin-bottom: 15px; font-weight: 500; }
+        .pdf-header-logo { display: none; margin-bottom: 20px; text-align: center; border-bottom: 2px solid #1a2b49; padding-bottom: 10px; }
+
+        /* SONUÇ RESMİ */
+        .result-image-container {
+            width: 100%; height: 420px;
+            background-color: #020617; border-radius: 12px; border: 1px solid #1e293b;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 20px; overflow: hidden; position: relative;
+            cursor: zoom-in; transition: border-color 0.3s;
+        }
+        .result-image-container:hover { border-color: #3b82f6; }
+        #result-img { max-width: 100%; max-height: 100%; display: none; }
+        .placeholder-content { text-align: center; color: #475569; }
+        .zoom-hint {
+            position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7);
+            color: white; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem;
+            pointer-events: none; opacity: 0; transition: opacity 0.3s;
+        }
+        .result-image-container:hover .zoom-hint { opacity: 1; }
+
+        /* KART YAPISI */
+        #results-container {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;
+        }
+
+        /* KART TASARIMI */
+        .result-card {
+            background-color: #1e293b; 
+            border: 1px solid #334155; 
+            border-left-width: 5px; 
+            border-radius: 12px; 
+            padding: 15px; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: space-between;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        .card-top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .card-info { display: flex; align-items: center; gap: 12px; }
+        .bone-icon { font-size: 22px; color: #cbd5e1; }
+        .fracture-label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 2px; }
+        .fracture-name { font-size: 1.15rem; font-weight: 700; color: white; display: block; }
+        .confidence-text { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+
+        /* PROGRESS BAR */
+        .neon-progress-track {
+            width: 100%;
+            height: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .neon-progress-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        .action-buttons-col { display: flex; gap: 10px; margin-bottom: 15px; }
+        .btn-action-small {
+            background-color: #1d4ed8; color: white; border: none; border-radius: 6px;
+            padding: 10px; font-size: 0.9rem; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+        }
+        .btn-action-small:hover { background-color: #2563eb; }
+        .doctor-notes { background-color: #1e293b; border: 1px solid #334155; color: #e2e8f0; border-radius: 10px; padding: 12px; width: 100%; resize: none; font-size: 0.9rem; }
+        .warning-box { margin-top: 15px; background-color: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.2); padding: 12px; border-radius: 8px; display: flex; align-items: center; gap: 10px; color: #fbbf24; font-size: 0.85rem; }
+        
+        .loader { display: none; border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid #3b82f6; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #fileInput { display: none; }
+
+        /* LIGHTBOX */
+        .lightbox { display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.9); justify-content: center; align-items: center; cursor: zoom-out; }
+        .lightbox-img { max-width: 90%; max-height: 90%; border-radius: 5px; transform: scale(0.9); transition: transform 0.3s ease; }
+        .lightbox.active .lightbox-img { transform: scale(1); }
+        .close-lightbox { position: absolute; top: 20px; right: 30px; color: white; font-size: 40px; font-weight: bold; cursor: pointer; }
+
+        /* PDF MODU (İNDİRME İÇİN) */
+        body.pdf-active { overflow: visible !important; height: auto !important; background-color: white !important; }
+        body.pdf-active .top-navbar, body.pdf-active .left-panel, body.pdf-active .action-buttons-col, body.pdf-active .zoom-hint, body.pdf-active .loader { display: none !important; }
+        body.pdf-active .main-container { margin: 0 !important; height: auto !important; }
+        body.pdf-active .right-panel { display: block !important; width: 100% !important; height: auto !important; padding: 10px 30px !important; background-color: white !important; color: black !important; overflow: visible !important; }
+        body.pdf-active .pdf-header-logo { display: block !important; }
+        body.pdf-active .panel-title { color: #1a2b49 !important; font-size: 20px !important; font-weight: bold; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-bottom: 10px !important; }
+        
+        body.pdf-active .result-card { background-color: #f8f9fa !important; border: 1px solid #ccc !important; box-shadow: none !important; color: black !important; break-inside: avoid; margin-bottom: 10px !important; padding: 10px !important; }
+        body.pdf-active .fracture-name { color: #000 !important; }
+        body.pdf-active .confidence-text { color: #000 !important; }
+        body.pdf-active .bone-icon { color: #555 !important; }
+        body.pdf-active .fracture-label { color: #666 !important; }
+        
+        /* PDF de Bar Ayarı */
+        body.pdf-active .neon-progress-track { background-color: #e2e8f0 !important; }
+        body.pdf-active .neon-progress-fill { box-shadow: none !important; }
+
+        body.pdf-active .result-image-container { background-color: white !important; border: 1px solid #ccc !important; height: 350px !important; margin-bottom: 15px !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+        body.pdf-active #result-img { max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; }
+        body.pdf-active .doctor-notes { background-color: white !important; border: 1px solid #ccc !important; color: black !important; padding: 8px !important; }
+        body.pdf-active .warning-box { background-color: #fff3cd !important; color: #856404 !important; border-color: #ffeeba !important; padding: 8px !important; margin-top: 10px !important; font-size: 0.8rem !important; }
+
+        /* YAZDIRMA AYARLARI */
+        @media print {
+            body * { visibility: hidden; }
+            
+            /* Sadece Rapor Alanını Göster */
+            .right-panel, .right-panel * { visibility: visible; }
+            
+            .right-panel { 
+                position: absolute; 
+                left: 0; 
+                top: 0; 
+                width: 100% !important; 
+                background-color: white !important; 
+                color: black !important; 
+                padding: 20px !important; 
+                
+                /* Tarayıcıya renkleri zorla bastırt */
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .top-navbar, .left-panel, .action-buttons-col, .zoom-hint, .lightbox { display: none !important; }
+            
+            .result-card { 
+                background-color: white !important; 
+                border: 1px solid #ddd !important; 
+                color: black !important; 
+                break-inside: avoid;
+            }
+            
+            .fracture-name, .confidence-text { color: black !important; }
+            .pdf-header-logo { display: block !important; }
+            #results-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+            /* BARLARI GÖRÜNÜR YAP AMA TEMİZLE */
+            .neon-progress-track {
+                background-color: #e2e8f0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .neon-progress-fill {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-shadow: none !important; 
+            }
+
+            /*  DOKTOR GÖRÜŞÜ KUTUSU */
+            .doctor-notes {
+                background-color: white !important;
+                color: black !important;
+                border: 1px solid #ccc !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="lightbox" class="lightbox" onclick="closeLightbox()">
+        <span class="close-lightbox">&times;</span>
+        <img class="lightbox-img" id="lightbox-img" src="">
+    </div>
+
+    <div class="top-navbar">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" class="navbar-logo" alt="Logo">
+        <span class="brand-text">Yapay Zeka Destekli Kemik Kırığı Tespiti ve Ön Tanı Sistemi</span>
+    </div>
+
+    <div class="container-fluid main-container">
+        <div class="row h-100">
+            
+            <div class="col-md-5 left-panel">
+                <div class="preview-card" id="previewCard">
+                    <div class="preview-img-box">
+                        <img id="preview-image" src="" alt="Önizleme">
+                    </div>
+                    <div class="text-center mt-2 small text-muted">Seçilen Görüntü</div>
+                </div>
+
+                <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon-box"><i class="fas fa-cloud-upload-alt"></i></div>
+                    <h5 style="color: #334155; font-weight: 600;">Röntgen veya MRI Yükleyin</h5>
+                    <p class="text-muted small mb-0">Dosyayı buraya sürükleyin veya seçmek için tıklayın</p>
+                    <button class="btn-select-file">Dosya Seç</button>
+                    <input type="file" id="fileInput" accept=".jpg, .jpeg, .png">
+                </div>
+
+                <button onclick="startAnalysis()" class="btn-start-analysis">
+                    <span id="btnText">ANALİZİ BAŞLAT</span>
+                    <div class="loader mx-auto" id="loader"></div>
+                </button>
+            </div>
+
+            <div class="col-md-7 right-panel" id="report-area">
+                <div class="pdf-header-logo">
+                    <img src="{{ url_for('static', filename='logo.jpg') }}" style="height: 60px;">
+                    <h3 style="color: #1a2b49; margin-top: 10px;">Hasta Tanı Raporu</h3>
+                </div>
+
+                <div class="panel-title">Analiz Sonucu</div>
+
+                <div class="result-image-container" onclick="openLightbox()">
+                    <div class="placeholder-content" id="placeholder">
+                        <i class="fas fa-microscope fa-3x mb-3" style="opacity: 0.3;"></i>
+                        <p style="opacity: 0.5;">Analiz sonucu burada görüntülenecektir.</p>
+                    </div>
+                    <img id="result-img" src="" alt="Sonuç">
+                    <div class="zoom-hint" id="zoomHint" style="display:none;">
+                        <i class="fas fa-search-plus"></i> Büyütmek için tıklayınız.
+                    </div>
+                </div>
+
+                <div id="results-container"></div>
+
+                <div class="action-buttons-col" data-html2canvas-ignore="true">
+                    <button onclick="window.print()" class="btn-action-small"><i class="fas fa-print"></i> Yazdır</button>
+                    <button onclick="downloadPDF()" class="btn-action-small"><i class="fas fa-file-pdf"></i> PDF İndir</button>
+                </div>
+
+                <div class="mb-3">
+                    <div class="info-label">Doktor Görüşü / Notlar</div>
+                    <textarea class="form-control doctor-notes" rows="2" id="doctorNotes"></textarea>
+                </div>
+
+                <div class="warning-box">
+                    <i class="fas fa-exclamation-triangle fa-lg"></i>
+                    <span>Bu sistem yalnızca karar destek amaçlıdır. Kesin tanı için uzman hekim değerlendirmesi gereklidir.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const previewImage = document.getElementById('preview-image');
+        const previewCard = document.getElementById('previewCard');
+        const uploadZone = document.querySelector('.upload-zone');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+
+        function downloadPDF() {
+            window.scrollTo(0, 0); 
+            document.body.classList.add('pdf-active'); 
+
+            const element = document.getElementById('report-area');
+            const dateStr = new Date().toLocaleDateString('tr-TR').replace(/\./g, '_');
+            
+            const opt = {
+                margin:       [10, 10, 10, 10], 
+                filename:     `Kirik_Analiz_Raporu_${dateStr}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { 
+                    scale: 2, 
+                    useCORS: true, 
+                    scrollY: 0, 
+                    windowWidth: document.documentElement.offsetWidth 
+                },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                document.body.classList.remove('pdf-active'); 
+            }).catch(err => {
+                console.error(err);
+                document.body.classList.remove('pdf-active');
+            });
+        }
+
+        function openLightbox() {
+            const resultImg = document.getElementById('result-img');
+            if (resultImg.style.display !== 'none' && resultImg.src) {
+                lightboxImg.src = resultImg.src;
+                lightbox.style.display = 'flex';
+                setTimeout(() => lightbox.classList.add('active'), 10);
+            }
+        }
+        function closeLightbox() {
+            lightbox.classList.remove('active');
+            setTimeout(() => lightbox.style.display = 'none', 300);
+        }
+
+        fileInput.addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    previewCard.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.style.borderColor = '#3b82f6'; uploadZone.style.backgroundColor = '#eff6ff'; });
+        uploadZone.addEventListener('dragleave', (e) => { e.preventDefault(); uploadZone.style.borderColor = '#cbd5e1'; uploadZone.style.backgroundColor = '#f8fafc'; });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault(); uploadZone.style.borderColor = '#cbd5e1'; uploadZone.style.backgroundColor = '#f8fafc';
+            const file = e.dataTransfer.files[0];
+            if(file) { fileInput.files = e.dataTransfer.files; const reader = new FileReader(); reader.onload = function(evt) { previewImage.src = evt.target.result; previewCard.style.display = 'block'; }; reader.readAsDataURL(file); }
+        });
+
+        function startAnalysis() {
+            const file = fileInput.files[0];
+            if (!file) { alert("Lütfen önce bir resim seçiniz!"); return; }
+            const btnText = document.getElementById('btnText');
+            const loader = document.getElementById('loader');
+            const resultsContainer = document.getElementById('results-container');
+            
+            btnText.style.display = 'none'; loader.style.display = 'block'; resultsContainer.innerHTML = ''; 
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            fetch('/predict', { method: 'POST', body: formData })
+            .then(response => response.json())
+            .then(data => {
+                loader.style.display = 'none'; btnText.style.display = 'block';
+                if (data.error) { alert(data.error); return; }
+
+                const resultImg = document.getElementById('result-img');
+                const placeholder = document.getElementById('placeholder');
+                resultImg.src = data.result_image;
+                resultImg.style.display = 'block';
+                placeholder.style.display = 'none';
+                document.getElementById('zoomHint').style.display = 'block';
+
+                if (data.detections.length === 0) {
+                    resultsContainer.innerHTML = `<div class="text-white">Normal (Kırık Tespit Edilemedi)</div>`;
+                } else {
+                    data.detections.forEach(det => {
+                        let color, gradient, shadow;
+                        
+                        if(det.score > 85) {
+                            color = "#22c55e"; 
+                            gradient = "linear-gradient(90deg, #4ade80, #22c55e)";
+                            shadow = "0 0 10px #22c55e, 0 0 20px #22c55e";
+                        } else if(det.score > 60) {
+                            color = "#fbbf24";
+                            gradient = "linear-gradient(90deg, #fcd34d, #fbbf24)";
+                            shadow = "0 0 10px #fbbf24, 0 0 20px #fbbf24";
+                        } else {
+                            color = "#ef4444";
+                            gradient = "linear-gradient(90deg, #f87171, #ef4444)";
+                            shadow = "0 0 10px #ef4444, 0 0 20px #ef4444";
+                        }
+
+                        const cardHtml = `
+                            <div class="result-card" style="border-left-color: ${color};">
+                                <div class="card-top-row">
+                                    <div class="card-info">
+                                        <i class="fas fa-bone bone-icon"></i>
+                                        <div>
+                                            <span class="fracture-label">Kırık Türü</span>
+                                            <span class="fracture-name">${det.class_name}</span>
+                                        </div>
+                                    </div>
+                                    <span class="confidence-text" style="color: ${color};">${det.score_text}</span>
+                                </div>
+                                <div class="neon-progress-track">
+                                    <div class="neon-progress-fill" style="width: ${det.score}%; background: ${gradient}; box-shadow: ${shadow};"></div>
+                                </div>
+                            </div>
+                        `;
+                        resultsContainer.innerHTML += cardHtml;
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Hata:', error);
+                loader.style.display = 'none';
+                btnText.style.display = 'block';
+                alert("Sunucu hatası oluştu.");
+            });
+        }
+    </script>
+</body>
+</html>

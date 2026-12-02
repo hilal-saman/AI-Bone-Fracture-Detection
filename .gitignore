@@ -1,0 +1,28 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# IDE files
+.vscode/
+
+# Dataset
+dataset/train/
+dataset/valid/
+dataset/test/
+*.cache
+
+# Training outputs
+runs/
+yolov8s.pt
+
+# Uploaded and generated images
+web_app/static/uploads/
+web_app/static/results/
+test_sonucu.jpg
+
+# Environment variables
+.env
